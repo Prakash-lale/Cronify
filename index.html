@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Unix cron expression tools - Debugger and Visual Builder">
+    <title>Cronify - Unix Cron Tools</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Vite will inject CSS -->
+</head>
+
+<body class="dark-theme">
+    <header>
+        <nav class="container">
+            <a href="#/debugger" class="logo">
+                <span class="logo-mark">C</span> Cronify
+            </a>
+            <div class="nav-links">
+                <a href="#/debugger" id="nav-debugger">Debugger</a>
+                <a href="#/builder" id="nav-builder">Builder</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- VIEW: Debugger -->
+    <div id="view-debugger" class="view-container">
+        <main class="container">
+            <section style="padding: 4rem 0; text-align: center;">
+                <div style="margin-bottom: 4rem;">
+                    <h1>Cron Execution <span class="gradient-text">Debugger</span></h1>
+                    <p class="lead">Verify Unix cron behavior before production. Deterministic analysis, full-year DST
+                        detection,
+                        and field-specific error messages for backend engineers.</p>
+                </div>
+
+                <div class="card" id="interactive-converter" style="max-width: 900px; margin: 0 auto;">
+
+                    <label for="cron-input"
+                        style="display: block; margin-bottom: 1rem; font-size: 0.9rem; font-weight: 600; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase;">Cron
+                        Expression</label>
+                    <input type="text" id="cron-input" placeholder="* * * * *" value="*/5 * * * *" spellcheck="false"
+                        autocomplete="off">
+
+                    <!-- Strict Error Panel -->
+                    <div id="error-panel"
+                        style="display: none; margin-top: 1.5rem; background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.2); border-left: 4px solid #dc2626; border-radius: 4px; padding: 1rem;">
+                        <div
+                            style="color: #f87171; font-weight: bold; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            Invalid Expression
+                        </div>
+                        <div id="error-message"
+                            style="color: rgba(255,255,255,0.9); font-size: 0.95rem; margin-bottom: 1rem;">
+                        </div>
+
+                    </div>
+
+                    <div id="warning-container"
+                        style="display: none; background: rgba(251, 191, 36, 0.1); border-left: 3px solid #fbbf24; padding: 0.75rem; margin-top: 1rem; border-radius: 0 4px 4px 0; font-size: 0.9rem; color: #fbbf24;">
+                    </div>
+
+                    <div id="result-area">
+                        <h2 id="explanation-text" style="color: white; margin-bottom: 1.5rem;">Every 5 minutes</h2>
+
+                        <!-- Field Breakdown -->
+                        <div id="field-breakdown"
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 2rem;">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- Execution Timeline -->
+                        <div style="margin-top: 1rem;">
+                            <h3
+                                style="font-size: 1rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">
+                                Upcoming Executions</h3>
+                            <div id="execution-timeline"
+                                style="background: rgba(0,0,0,0.3); border-radius: 6px; overflow: hidden; font-family: var(--font-mono); font-size: 0.9rem;">
+                                <!-- Populated by JS with headers: Run # | Local Time | UTC | Offset -->
+                            </div>
+                        </div>
+
+                        <!-- DST & Timezone Context -->
+                        <div id="dst-context"
+                            style="margin-top: 2rem; padding: 1rem; background: rgba(255,255,255,0.03); border-left: 3px solid var(--accent); border-radius: 4px;">
+                            <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: white;">Timezone & DST Analysis
+                            </h4>
+                            <div id="dst-message" style="font-size: 0.9rem; color: var(--text-secondary);">
+                                Initializing...
+                            </div>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 1rem;">
+                            <span id="countdown-display"
+                                style="font-feature-settings: 'tnum'; font-size: 0.9rem; color: var(--accent);"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mt-4">
+                <h2>Common Patterns</h2>
+                <div class="explainer-list">
+                    <a href="#" class="explainer-item">
+                        <code>* * * * *</code>
+                        <div class="text-secondary" style="font-size: 0.9rem; margin-top: 0.5rem;">Every minute</div>
+                    </a>
+                    <a href="#" class="explainer-item">
+                        <code>*/5 * * * *</code>
+                        <div class="text-secondary" style="font-size: 0.9rem; margin-top: 0.5rem;">Every 5 minutes</div>
+                    </a>
+                    <a href="#" class="explainer-item">
+                        <code>0 * * * *</code>
+                        <div class="text-secondary" style="font-size: 0.9rem; margin-top: 0.5rem;">Every hour</div>
+                    </a>
+                    <a href="#" class="explainer-item">
+                        <code>0 0 * * *</code>
+                        <div class="text-secondary" style="font-size: 0.9rem; margin-top: 0.5rem;">Daily at midnight
+                        </div>
+                    </a>
+                    <a href="#" class="explainer-item">
+                        <code>0 0 * * 0</code>
+                        <div class="text-secondary" style="font-size: 0.9rem; margin-top: 0.5rem;">Weekly on Sunday
+                        </div>
+                    </a>
+                    <a href="#" class="explainer-item">
+                        <code>0 0 1 * *</code>
+                        <div class="text-secondary" style="font-size: 0.9rem; margin-top: 0.5rem;">Monthly on 1st</div>
+                    </a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- VIEW: Builder -->
+    <div id="view-builder" class="view-container" hidden>
+        <main class="container">
+            <!-- Hero Section -->
+            <div style="text-align: center; margin-bottom: 3.5rem;">
+                <h1 class="gradient-text" style="margin-bottom: 0.75rem;">Design your schedule</h1>
+                <p class="lead">Pick when your job should run. We'll generate the cron expression for you.</p>
+            </div>
+
+            <!-- Wizard Container -->
+            <div id="cron-builder-wizard">
+
+                <!-- STEP 1: Frequency -->
+                <div class="wizard-step" id="step-frequency">
+                    <div class="step-header">
+                        <div class="step-title">
+                            <span class="step-number">1</span>
+                            Frequency
+                        </div>
+                        <div class="step-desc">How often should this task run?</div>
+                    </div>
+
+                    <div class="pill-group">
+                        <label class="pill-option">
+                            <input type="radio" name="frequency" value="daily" checked>
+                            <span class="pill-label">Every Day</span>
+                        </label>
+                        <label class="pill-option">
+                            <input type="radio" name="frequency" value="weekly">
+                            <span class="pill-label">Weekly</span>
+                        </label>
+                        <label class="pill-option">
+                            <input type="radio" name="frequency" value="monthly">
+                            <span class="pill-label">Monthly</span>
+                        </label>
+                        <label class="pill-option">
+                            <input type="radio" name="frequency" value="yearly">
+                            <span class="pill-label">Yearly</span>
+                        </label>
+                        <label class="pill-option">
+                            <input type="radio" name="frequency" value="advanced">
+                            <span class="pill-label">Custom / Advanced</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Time -->
+                <div class="wizard-step" id="step-time">
+                    <div class="step-header">
+                        <div class="step-title">
+                            <span class="step-number">2</span>
+                            Time
+                        </div>
+                        <div class="step-desc">At what time(s) should it run? (Select multiple)</div>
+                    </div>
+
+                    <div style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.9rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+                            <input type="checkbox" id="use-24h-format"> Use 24-hour format
+                        </label>
+                    </div>
+
+                    <!-- Time Grid (Generated by JS) -->
+                    <div id="time-grid-container" class="time-grid">
+                        <!-- JS will populate: 00:00, 00:30, ... -->
+                    </div>
+                    <div id="selected-times-summary" style="margin-top: 1rem; font-size: 0.9rem; color: var(--accent);">
+                        <!-- e.g. "Selected: 10:00 AM, 10:00 PM" -->
+                    </div>
+                </div>
+
+                <!-- STEP 3: Constraints (Dynamic) -->
+                <div class="wizard-step hidden" id="step-constraints">
+                    <div class="step-header">
+                        <div class="step-title">
+                            <span class="step-number">3</span>
+                            <span id="constraint-title">Days</span>
+                        </div>
+                        <div class="step-desc" id="constraint-desc">Which days?</div>
+                    </div>
+
+                    <!-- Weekly: Weekday Selector -->
+                    <div id="constraint-weekly" class="hidden">
+                        <div style="margin-bottom: 1rem; display: flex; gap: 1rem;">
+                            <button type="button" class="time-btn" id="btn-weekdays">Weekdays</button>
+                            <button type="button" class="time-btn" id="btn-weekends">Weekends</button>
+                            <button type="button" class="time-btn" id="btn-alldays">All Days</button>
+                        </div>
+                        <div class="day-selector">
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="1">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Mon</span>
+                            </label>
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="2">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Tue</span>
+                            </label>
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="3">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Wed</span>
+                            </label>
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="4">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Thu</span>
+                            </label>
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="5">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Fri</span>
+                            </label>
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="6">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Sat</span>
+                            </label>
+                            <label class="pill-option day-checkbox">
+                                <input type="checkbox" name="weekday" value="7">
+                                <span class="pill-label" style="text-align: center; padding: 0.5rem;">Sun</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Monthly: Day of Month -->
+                    <div id="constraint-monthly" class="hidden">
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Select dates (1-31):</p>
+                        <div class="time-grid" id="dom-grid">
+                            <!-- JS populate 1-31 -->
+                        </div>
+                    </div>
+
+                    <!-- Yearly: Month + Date -->
+                    <div id="constraint-yearly" class="hidden">
+                        <div style="margin-bottom: 1.5rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">
+                                Month <span style="color: var(--accent);">*</span>
+                            </label>
+                            <select id="month-select" class="month-dropdown">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">
+                                Date <span style="color: var(--accent);">*</span>
+                            </label>
+                            <div class="time-grid" id="yearly-date-grid">
+                                <!-- JS populate based on selected month -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4: Custom/Advanced -->
+                <div class="wizard-step hidden" id="step-advanced">
+                    <div class="step-header">
+                        <div class="step-title">
+                            <span class="step-number">?</span>
+                            Advanced Configuration
+                        </div>
+                        <div class="step-desc">ENFORCED: Full validation still runs in advanced mode</div>
+                    </div>
+                    <p>Select specific fields manually:</p>
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Minute</label>
+                            <input type="text" id="raw-min" placeholder="*" aria-label="Minute"
+                                style="font-size: 1.2rem;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Hour</label>
+                            <input type="text" id="raw-hour" placeholder="*" aria-label="Hour"
+                                style="font-size: 1.2rem;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Day</label>
+                            <input type="text" id="raw-dom" placeholder="*" aria-label="Day of Month"
+                                style="font-size: 1.2rem;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Month</label>
+                            <input type="text" id="raw-mon" placeholder="*" aria-label="Month"
+                                style="font-size: 1.2rem;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Weekday</label>
+                            <input type="text" id="raw-dow" placeholder="*" aria-label="Day of Week"
+                                style="font-size: 1.2rem;">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Mode Switch Warning (Inline) -->
+            <div id="mode-switch-warning" class="warning-text hidden" style="margin-bottom: 2rem;">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Live Result Panel -->
+            <div class="result-panel">
+                <div class="result-grid">
+                    <div class="result-main">
+                        <h3 class="human-readable" id="result-text">Runs every day at 09:00 AM</h3>
+                        <div class="error-text hidden" id="validation-error">
+                            <span>⚠️</span> <span id="error-msg"></span>
+                        </div>
+                        <!-- NEW: Warning panel for danger patterns -->
+                        <div class="warning-text hidden" id="validation-warning">
+                            <span>⚠️</span> <span id="warning-msg"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="cron-display-box" id="copy-btn">
+                            <span id="result-cron">0 9 * * *</span>
+                            <svg class="copy-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </div>
+                        <div style="text-align: center; font-size: 0.75rem; color: rgba(255,255,255,0.4); margin-top: 0.5rem;"
+                            id="copy-feedback">Click to copy</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer>
+        <p>Cronify &mdash; Developer Reference</p>
+    </footer>
+
+    <!-- Vite will inject JS -->
+    <script type="module" src="/src/app.js"></script>
+</body>
+
+</html>

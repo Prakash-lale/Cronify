@@ -1,0 +1,31 @@
+{
+  "name": "cronify",
+  "version": "2.0.0",
+  "description": "Pure, static, client-side Unix cron utility",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "deploy": "vite build && cd dist && git init && git add -A && git commit -m 'Deploy to GitHub Pages' && git push -f https://github.com/Prakash-lale/Cronify.git main:gh-pages && cd .."
+  },
+  "keywords": [
+    "cron",
+    "unix",
+    "scheduler",
+    "parser",
+    "validator"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cron-parser": "^4.9.0",
+    "cronstrue": "^2.50.0"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}
